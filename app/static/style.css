@@ -6,7 +6,7 @@ body {
 }
 h1 { font-size: 22px; }
 h2 { font-size: 16px; margin: 4px 0 10px; }
-.hint { color: #667; font-size: 13px; }
+.hint { color: #667; font-size: 13px; line-height: 1.6; }
 .muted { color: #889; font-size: 13px; font-weight: normal; }
 .card { background: #fff; border: 1px solid #e2e5ea; border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
 .hidden { display: none !important; }
@@ -19,41 +19,160 @@ input, textarea, select {
 .row label { flex: 0 1 auto; min-width: 110px; }
 button {
   padding: 8px 16px; border: 0; border-radius: 6px; cursor: pointer;
-  background: #2f6fed; color: #fff; font-size: 14px;
+  background: #2f6fed; color: #fff; font-size: 14px; font-family: inherit;
 }
 button:hover { background: #245bd0; }
-#btnDemo, #btnReset { background: #eef1f6; color: #334; }
+button:disabled { background: #9db8e8; cursor: wait; }
+#btnDemo, #btnDemoLong, #btnReset { background: #eef1f6; color: #334; }
+#btnDemo:hover, #btnDemoLong:hover, #btnReset:hover { background: #dde3ec; }
+#btnJump { padding: 4px 12px; font-size: 13px; }
 #toast {
   position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
   padding: 10px 18px; border-radius: 8px; color: #fff; max-width: 80vw;
-  box-shadow: 0 4px 16px rgba(0,0,0,.2); font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2); font-size: 14px; z-index: 50;
 }
 #toast.ok { background: #1c8a4b; }
 #toast.err { background: #c0392b; }
 .ok { color: #1c8a4b; }
 .err { color: #c0392b; }
 
-/* 谱面网格 */
-.grow { display: flex; align-items: stretch; margin: 3px 0; }
-.glabel { flex: 0 0 84px; font-size: 13px; color: #556; align-self: center; }
-.gcells { flex: 1; display: grid; gap: 2px; }
+/* ------------------------------------------------ 谱面工具条 */
+.score-tools {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  font-size: 12.5px; color: #556; margin: 2px 0 8px;
+}
+.scroll-info {
+  font-variant-numeric: tabular-nums;
+  background: #f0f3f9; border: 1px solid #e0e6f0; border-radius: 6px;
+  padding: 4px 10px; white-space: nowrap;
+}
+.jump-box { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.jump-box input { width: 84px; margin: 0; padding: 4px 8px; font-size: 13px; }
+.tools-hint { color: #8a93a3; }
+.lock-glyph { font-size: 12px; }
+
+/* ------------------------------------------------ 虚拟化谱面板 */
+.board {
+  display: flex; align-items: stretch;
+  border: 1px solid #dfe3ea; border-radius: 8px; overflow: hidden;
+  background: #fff;
+}
+.board-gutter {
+  flex: 0 0 92px; background: #f7f9fc; border-right: 1px solid #dfe3ea;
+  user-select: none;
+}
+.g-label {
+  display: flex; align-items: center; padding: 0 10px;
+  font-size: 12.5px; color: #4a5568; font-weight: 600;
+  border-bottom: 1px solid #edf0f4;
+}
+.g-label:last-child { border-bottom: 0; }
+.g-a { height: 50px; }
+.g-b { height: 50px; }
+.g-ticks { height: 26px; font-weight: 500; color: #7a8394; }
+.g-words { height: 44px; }
+
+.score-scroll {
+  flex: 1 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; scrollbar-color: #b6c0d0 #eef1f6;
+  outline: none;
+  background: #fff;
+}
+.score-scroll:focus-visible { box-shadow: inset 0 0 0 2px #2f6fed; }
+.score-scroll::-webkit-scrollbar { height: 14px; }
+.score-scroll::-webkit-scrollbar-track { background: #eef1f6; border-radius: 7px; }
+.score-scroll::-webkit-scrollbar-thumb {
+  background: #b6c0d0; border-radius: 7px; border: 3px solid #eef1f6;
+}
+.score-scroll::-webkit-scrollbar-thumb:hover { background: #8fa0bb; }
+
+.score-canvas { position: relative; width: 100%; padding-bottom: 16px; }
+.lane {
+  position: relative;
+  border-bottom: 1px solid #edf0f4;
+  /* 每格一条淡竖线，所有行共用同一节距 --pitch，保证格号对齐 */
+  background-image: repeating-linear-gradient(
+    to right,
+    #eef1f6 0, #eef1f6 1px,
+    transparent 1px, transparent var(--pitch, 30px)
+  );
+}
+.lane:last-child { border-bottom: 0; }
+.lane-notes { height: 50px; }
+.lane-ticks { height: 26px; }
+.lane-words { height: 44px; }
+
+/* 音符块：几何宽度按完整时值铺开；只渲染与窗口相交的块 */
 .note {
-  border-radius: 5px; color: #fff; font-size: 12px; padding: 6px 4px;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  border: 1px solid rgba(0,0,0,.15);
+  position: absolute; top: 7px; height: 36px;
+  border-radius: 5px; color: #fff;
+  border: 1px solid rgba(0,0,0,.18);
+  box-shadow: 0 1px 2px rgba(20,30,50,.12);
+  overflow: hidden;
+}
+.note-label {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  font-size: 12px; line-height: 1; white-space: nowrap;
+  padding: 2px 5px; border-radius: 4px;
+  overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  pointer-events: none;
 }
 .c0 { background:#4a6fa5; } .c1 { background:#6b5b95; } .c2 { background:#2e8b8b; }
 .c3 { background:#4a6fa5; } .c4 { background:#3d8a4f; } .c5 { background:#b5651d; }
 .c6 { background:#6b5b95; } .c7 { background:#2e8b8b; } .c8 { background:#4a6fa5; }
 .c9 { background:#3d8a4f; } .c10 { background:#b5651d; } .c11 { background:#555; }
-.tick, .slot {
-  text-align: center; font-size: 11px; color: #99a; padding: 2px 0;
-  border-radius: 4px; min-height: 20px;
+
+/* 格号刻度：每格一个，绝对定位到同一格号坐标 */
+.tick {
+  position: absolute; top: 2px; height: 22px; line-height: 22px;
+  text-align: center; font-size: 10px; color: #9aa3b2;
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px; white-space: nowrap; overflow: hidden;
 }
-.tick.shared { background: #ffe9a8; color: #665500; font-weight: 600; }
-.slot.word {
-  background: #2f6fed; color: #fff; font-size: 14px; font-weight: 600;
-  cursor: pointer; padding: 4px 0;
+.tick.shared { background: #ffe9a8; color: #665500; font-weight: 700; }
+
+/* 唱词字块：只渲染当前窗口内、已分配对位格的字 */
+.word-chip {
+  position: absolute; top: 5px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 6px; padding: 0;
+  background: #2f6fed; color: #fff;
+  font-size: 14px; font-weight: 700; line-height: 1;
+  cursor: pointer; font-family: inherit;
+  box-shadow: 0 1px 3px rgba(30,60,140,.35);
+  transition: background .12s ease, transform .08s ease;
 }
-.slot.word.locked { background: #d97706; }
-#result { margin-top: 10px; font-size: 14px; }
+.word-chip:hover { background: #245bd0; }
+.word-chip:active { transform: scale(.94); }
+.word-chip:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px; }
+.word-chip.locked { background: #d97706; }
+.word-chip.locked:hover { background: #b85f05; }
+/* 字体无关的小锁角标（CSS 绘制，避免无 emoji 字体环境出现豆腐块） */
+.lock-badge {
+  position: absolute; top: -8px; right: -7px;
+  width: 14px; height: 11px; border-radius: 3px;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+.lock-badge::before { /* 锁梁 */
+  content: ""; position: absolute; left: 3px; top: -5px;
+  width: 6px; height: 6px;
+  border: 2px solid #d97706; border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+.lock-badge::after { /* 锁孔 */
+  content: ""; position: absolute; left: 5px; top: 3px;
+  width: 4px; height: 4px; border-radius: 50%; background: #d97706;
+}
+.word-chip.is-pending { opacity: .65; cursor: progress; }
+
+#result { margin-top: 10px; font-size: 14px; line-height: 1.7; }
+#result p { margin: 4px 0; }
+
+@media (max-width: 720px) {
+  body { padding: 10px; }
+  .board-gutter { flex-basis: 64px; }
+  .g-label { font-size: 11px; padding: 0 6px; }
+  .tools-hint { display: none; }
+}

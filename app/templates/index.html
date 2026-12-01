@@ -8,7 +8,7 @@
 </head>
 <body>
   <h1>唱词对位台</h1>
-  <p class="hint">高低声部同一拍唱同一个字。每半拍一格；改谱只能把一音拆成两个同高音符，或合并相邻同高音符，总时长不变。</p>
+  <p class="hint">高低声部同一拍唱同一个字。每半拍一格；改谱只能把一音拆成两个同高音符，或合并相邻同高音符，总时长不变。长谱横向滚动时只绘制视口附近的格，滚动条可直达全谱任意格。</p>
 
   <section class="card" id="setup">
     <h2>1. 录入唱词与旋律</h2>
@@ -24,14 +24,46 @@
     <div class="row">
       <button id="btnCreate">录入并首次对位</button>
       <button id="btnDemo" type="button">填入示例</button>
+      <button id="btnDemoLong" type="button">填入长谱示例（1920 格）</button>
       <button id="btnReset" type="button">清空</button>
     </div>
   </section>
 
   <section class="card hidden" id="score">
     <h2>2. 谱面与对位 <span class="muted" id="meta"></span></h2>
-    <div id="grid"></div>
-    <p class="hint">点击对位行中的字可锁定/解锁其起拍（🔒=已练熟，改谱后不许挪动）。■ 底色相同为同一音符，块内标注「序号 音高×格数」。</p>
+
+    <div class="score-tools">
+      <span id="scrollInfo" class="scroll-info" aria-live="off">尚未加载谱面</span>
+      <span class="jump-box">
+        跳转到第
+        <input id="jumpGrid" type="number" min="0" step="1" inputmode="numeric" aria-label="跳转到指定格号">
+        格
+        <button id="btnJump" type="button">跳转</button>
+      </span>
+      <span class="tools-hint">拖动下方滚动条可直达全谱任一格；两声声部、共有起拍与唱词共用同一格号坐标。</span>
+    </div>
+
+    <div id="grid">
+      <div class="board">
+        <div class="board-gutter" aria-hidden="true">
+          <div class="g-label g-a">高声部 A</div>
+          <div class="g-label g-b">低声部 B</div>
+          <div class="g-label g-ticks">共有起拍</div>
+          <div class="g-label g-words">唱词对位</div>
+        </div>
+        <div class="score-scroll" id="scoreScroll" tabindex="0"
+             role="region" aria-label="谱面横向滚动区，可用左右方向键滚动">
+          <div class="score-canvas" id="scoreCanvas">
+            <div class="lane lane-notes" id="laneA"></div>
+            <div class="lane lane-notes" id="laneB"></div>
+            <div class="lane lane-ticks" id="laneTicks"></div>
+            <div class="lane lane-words" id="laneWords"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">点击对位行中的字可锁定/解锁其起拍（橙色字块右上角的白色小锁标=已练熟，改谱后不许挪动）。底色相同为同一音符，块内标注「序号 音高×完整时值」；长音从屏外延伸进来时，标注会贴在可见段左缘，仍可读到原序号、音高和完整格数。等待改谱结果时仍可自由滚动。</p>
   </section>
 
   <section class="card hidden" id="edit">
@@ -50,7 +82,7 @@
     <div id="result"></div>
   </section>
 
-  <div id="toast" class="hidden"></div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
